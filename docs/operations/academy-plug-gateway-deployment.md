@@ -43,7 +43,9 @@ commissioned), the gateway exits with status 75 so systemd restarts it with the
 plug attached. The unit lists 75 in `SuccessExitStatus=` and
 `RestartForceExitStatus=`; the journal shows "Deactivated successfully" followed
 by a scheduled restart, not "Failed with result 'exit-code'". Any other exit is a
-real failure. Changing the installed unit needs `systemctl --user daemon-reload`;
+real failure. With no plug available at all, the gateway stays running and checks
+the Matter inventory every 30 s instead of exiting (it used to crash and restart
+every ~11 s). Changing the installed unit needs `systemctl --user daemon-reload`;
 changing `gateway.py` needs a service restart, which switches the plugs OFF.
 
 Validation: both the Z Flip4 and Galaxy Note10 sent ON and OFF, and each reported
