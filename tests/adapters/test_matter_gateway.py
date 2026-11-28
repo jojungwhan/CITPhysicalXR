@@ -167,3 +167,32 @@ def test_main_does_not_hide_an_unexpected_adapter_exit(
 
     with pytest.raises(RuntimeError, match="exited unexpectedly"):
         gateway.main()
+
+
+@pytest.mark.asyncio
+async def test_gateway_waits_instead_of_crashing_when_no_plug_is_available(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    inventories = iter(
+        (
+            (matter_endpoint(available=False),),
+            (matter_endpoint(available=False),),
+            (matter_endpoint(available=True),),
+        )
+    )
+    calls: list[str] = []
+
+    async def inventory(server_url: str) -> tuple[MatterEndpoint, ...]:
+        calls.append(server_url)
+        return next(inventories)
+
+    async def wait_without_delay(server_url: str, managed: frozenset[tuple[int, int]]) -> None:
+        await _wait_for_new_available_endpoint(server_url, managed, interval_seconds=0)
+
+    monkeypatch.setattr(gateway, "_inventory", inventory)
+    monkeypatch.setattr(gateway, "_wait_for_new_available_endpoint", wait_without_delay)
+
+    with pytest.raises(gateway.SupervisedRestartRequested):
+        await gateway.run_gateway(configuration(tmp_path))
+
+    assert len(calls) == 3
