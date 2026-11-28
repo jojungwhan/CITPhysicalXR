@@ -120,7 +120,18 @@ async def run_gateway(configuration: GatewayConfiguration) -> None:
     known_endpoints = await _inventory(configuration.matter_server_url)
     endpoints = tuple(endpoint for endpoint in known_endpoints if endpoint.available)
     if not endpoints:
-        raise RuntimeError("No available commissioned Matter smart-plug endpoints were found")
+        # Crashing here made systemd restart the gateway every ~11 s while every
+        # plug was offline (26,901 restarts, ~23% of a CPU core). Wait in-process
+        # instead and use the normal restart path once a plug can be attached.
+        LOGGER.warning(
+            "No available commissioned Matter smart-plug endpoints; "
+            "checking again every %.0f s",
+            _INVENTORY_REFRESH_SECONDS,
+        )
+        await _wait_for_new_available_endpoint(configuration.matter_server_url, frozenset())
+        raise SupervisedRestartRequested(
+            "A Matter plug became available; restarting supervised adapters"
+        )
     configuration.activation_root.mkdir(mode=0o700, parents=True, exist_ok=True)
     configuration.activation_root.chmod(0o700)
 
