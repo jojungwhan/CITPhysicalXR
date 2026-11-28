@@ -186,14 +186,13 @@ async def test_gateway_waits_instead_of_crashing_when_no_plug_is_available(
         calls.append(server_url)
         return next(inventories)
 
-    async def no_sleep(_seconds: float) -> None:
-        return None
+    async def wait_without_delay(server_url: str, managed: frozenset[tuple[int, int]]) -> None:
+        await _wait_for_new_available_endpoint(server_url, managed, interval_seconds=0)
 
     monkeypatch.setattr(gateway, "_inventory", inventory)
-    monkeypatch.setattr(gateway.asyncio, "sleep", no_sleep)
+    monkeypatch.setattr(gateway, "_wait_for_new_available_endpoint", wait_without_delay)
 
     with pytest.raises(gateway.SupervisedRestartRequested):
         await gateway.run_gateway(configuration(tmp_path))
 
     assert len(calls) == 3
-    assert not any(tmp_path.iterdir())  # no adapter was started

@@ -124,8 +124,7 @@ async def run_gateway(configuration: GatewayConfiguration) -> None:
         # plug was offline (26,901 restarts, ~23% of a CPU core). Wait in-process
         # instead and use the normal restart path once a plug can be attached.
         LOGGER.warning(
-            "No available commissioned Matter smart-plug endpoints; "
-            "checking again every %.0f s",
+            "No available commissioned Matter smart-plug endpoints; checking again every %.0f s",
             _INVENTORY_REFRESH_SECONDS,
         )
         await _wait_for_new_available_endpoint(configuration.matter_server_url, frozenset())
